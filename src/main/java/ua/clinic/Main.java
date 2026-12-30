@@ -1,61 +1,49 @@
 package ua.clinic;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ua.clinic.io.ClinicParsers;
+import ua.clinic.io.CsvLoader;
 import ua.clinic.model.Appointment;
 import ua.clinic.model.AppointmentStatus;
 import ua.clinic.model.Doctor;
-import ua.clinic.model.MedicalRecord;
 import ua.clinic.model.Patient;
-import ua.clinic.model.Specialization;
 import ua.clinic.util.ClinicUtils;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 public class Main {
 
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
     public static void main(String[] args) {
-        System.out.println("=== 1. Record та його компоненти ===");
-        Patient patient = Patient.of(" mc-1001 ", "Олена Коваль", LocalDate.of(2015, 3, 14));
-        Doctor doctor = Doctor.of("lic-204", "Іван Мельник", Specialization.CARDIOLOGY);
-        System.out.println(patient.nationalId() + ", " + patient.fullName() + ", " + patient.birthDate());
+        System.out.println("=== 1. Читання файлів ===");
+        List<Patient> patients = CsvLoader.load(Path.of("data", "patients.csv"), ClinicParsers::parsePatient);
+        List<Doctor> doctors = CsvLoader.load(Path.of("data", "doctors.csv"), ClinicParsers::parseDoctor);
+        System.out.println("Пацієнтів: " + patients.size() + ", лікарів: " + doctors.size());
 
-        System.out.println("\n=== 2. Enum ===");
-        for (Specialization specialization : Specialization.values()) {
-            System.out.println(specialization + ": " + specialization.getConsultationPrice() + " грн");
-        }
-        try {
-            Specialization.valueOf("SURGERY");
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
+        System.out.println("\n=== 2. Відсутній файл ===");
+        List<Patient> missing = CsvLoader.load(Path.of("data", "missing.csv"), ClinicParsers::parsePatient);
+        System.out.println("Програма працює далі, записів: " + missing.size());
 
-        System.out.println("\n=== 3. Switch-вирази ===");
-        Appointment appointment = new Appointment(patient, doctor, LocalDate.of(2027, 1, 15),
+        System.out.println("\n=== 3. Некоректне значення в сеттері ===");
+        if (patients.isEmpty() || doctors.isEmpty()) {
+            log.error("No data to create an appointment");
+            return;
+        }
+        Appointment appointment = new Appointment(patients.get(0), doctors.get(0), LocalDate.of(2027, 1, 15),
                 LocalTime.of(10, 0), LocalTime.of(10, 30), AppointmentStatus.SCHEDULED);
-        appointment.setStatus(ClinicUtils.nextStatus(appointment.getStatus()));
-        System.out.println("Наступний статус: " + appointment.getStatus());
-        System.out.println("Знижка пацієнта: " + ClinicUtils.discountRate(patient));
-
-        System.out.println("\n=== 4. Невалідні дані ===");
+        log.info("Created {}", appointment);
         try {
-            new Patient("   ", "Петро Бондар", LocalDate.of(2000, 1, 1));
+            appointment.setStatus(null);
         } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
+            log.warn("Status was not changed: {}", e.getMessage());
+            System.out.println("Статус залишився: " + appointment.getStatus());
         }
-
-        System.out.println("\n=== 5. equals та hashCode ===");
-        Patient samePatient = Patient.of("MC-1001", "Олена Коваль", LocalDate.of(2015, 3, 14));
-        System.out.println("equals: " + patient.equals(samePatient));
-        System.out.println("hashCode: " + patient.hashCode() + " / " + samePatient.hashCode());
-
-        System.out.println("\n=== 6. Згенерований toString ===");
-        MedicalRecord record = new MedicalRecord("rec-9001", appointment, "аритмія", 850);
-        System.out.println(patient);
-        System.out.println(doctor);
-        System.out.println(record);
-
-        System.out.println("\n=== Обчислювані методи ===");
         System.out.println("Тривалість прийому, хв: " + ClinicUtils.durationMinutes(appointment));
-        System.out.println("Вік пацієнта, повних років: " + ClinicUtils.patientAge(patient));
+        log.info("Demonstration finished");
     }
 }
