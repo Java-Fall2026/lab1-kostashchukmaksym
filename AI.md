@@ -80,3 +80,24 @@
 4. Замінив `HashMap` на `LinkedHashMap`, щоб зберегти порядок вставки при виклику `findAll()`.
 5. Переробив `DuplicateIdentityException` на unchecked (успадковує `IllegalStateException`), оскільки дублікат — це помилка контракту репозиторію, а не поганий вхідний файл.
 6. Змінив `findByIdentity` на повернення `Optional<T>`, а `findAll()` переписав через `List.copyOf(items.values())` для створення захисної копії, щоб клієнтський код не міг випадково викликати `.clear()` на внутрішньому стані репозиторію.
+
+## ЛР5
+
+# Робота з AI
+
+## Якщо ви користувалися AI
+
+**Інструменти й промпти (ключові — дослівно):**
+
+"Implement Lab 5 for my Java clinic project: add Comparable to Patient and MedicalRecord consistent with equals, extend GenericRepository with stream(), findAllSorted(Comparator) and findAllSortedByIdentity(SortOrder), create PatientRepository and MedicalRecordRepository using Stream API (filter, map, sorted, distinct, limit, findFirst, groupingBy, reduce/sum) with SLF4J logging, 13 JUnit 5 tests, and Main demonstration."
+
+**Що AI зробив неправильно або не так, як вимагає завдання, і як ви це помітили:**
+1. У `Patient.compareTo` AI залишив порівняння лише за `fullName`, тоді як `equals` у record враховує всі три компоненти. Через це два пацієнти з однаковим ім'ям давали `compareTo == 0`, але були нерівні за `equals` — порушення контракту. Помітив при написанні тесту `treeSetUsesComparator`.
+2. У `MedicalRecord.compareTo` AI використав віднімання `(int) a.treatmentCost - b.treatmentCost`, що втрачає точність на дробових цінах (100.20 і 100.70 злипалися в 0). Помітив, коли тест `comparesFractions` провалився.
+3. `findAllSorted` AI написав циклом `for` + `Collections.sort`, а `findAllSortedByIdentity` — через рядки `"asc"`/`"desc"` в `if-else`, що суперечить забороні циклів і вимозі enum.
+4. У `Main` AI розпаковував `Optional` через `if (opt.isPresent()) { opt.get(); }`, а в тестах оголосив змінну як `Set<MedicalRecord>` і викликав `.first()`, якого в інтерфейсі `Set` немає — `compileTestJava` падала з `cannot find symbol`.
+
+**Що виправили самостійно і чому:**
+5. Переписав `NATURAL_ORDER` на ланцюжок `Comparator.comparing(...).thenComparing(...)` від identity-поля, щоб `compareTo` був узгоджений з `equals`, і замінив віднімання на `comparingDouble`/`comparingInt`.
+6. Перевів сортування на стрім (`stream().sorted(comparator).toList()`) і ввів enum `SortOrder` з `switch`-виразом без рядків-кваліфікаторів.
+7. Замінив `isPresent()+get()` на `ifPresent`, `map().orElse()` і повернув `Optional` з `findFirstByName`; виправив тип змінної на `TreeSet` і додав пояснення поведінки `TreeSet` у `README.md`.
