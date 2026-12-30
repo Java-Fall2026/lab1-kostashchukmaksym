@@ -2,12 +2,8 @@ package ua.clinic.util;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.List;
 
 class ValidationHelper {
-
-    static final List<String> SPECIALIZATIONS = List.of("CARDIOLOGY", "NEUROLOGY", "PEDIATRICS", "DENTISTRY");
-    static final List<String> STATUSES = List.of("SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED");
 
     private ValidationHelper() {
     }
@@ -61,13 +57,6 @@ class ValidationHelper {
         requireNotNull(value, fieldName);
         if (!value.isAfter(start)) {
             throw new IllegalArgumentException(fieldName + " must be after " + start + ", got: " + value);
-        }
-        return value;
-    }
-
-    static String requireAllowed(String value, List<String> allowed, String fieldName) {
-        if (!allowed.contains(value)) {
-            throw new IllegalArgumentException(fieldName + " must be one of " + allowed + ", got: " + value);
         }
         return value;
     }

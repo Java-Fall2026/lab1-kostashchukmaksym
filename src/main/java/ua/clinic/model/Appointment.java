@@ -14,9 +14,9 @@ public class Appointment extends BaseEntity {
     private final LocalDate appointmentDate;
     private final LocalTime startTime;
     private final LocalTime endTime;
-    private String status;
+    private AppointmentStatus status;
 
-    public Appointment(Patient patient, Doctor doctor, LocalDate appointmentDate, LocalTime startTime, LocalTime endTime, String status) {
+    public Appointment(Patient patient, Doctor doctor, LocalDate appointmentDate, LocalTime startTime, LocalTime endTime, AppointmentStatus status) {
         super();
         this.patient = ClinicUtils.requireNotNull(patient, "Patient");
         this.doctor = ClinicUtils.requireNotNull(doctor, "Doctor");
@@ -46,12 +46,12 @@ public class Appointment extends BaseEntity {
         return endTime;
     }
 
-    public String getStatus() {
+    public AppointmentStatus getStatus() {
         return status;
     }
 
-    public final void setStatus(String status) {
-        this.status = ClinicUtils.status(status);
+    public final void setStatus(AppointmentStatus status) {
+        this.status = ClinicUtils.requireNotNull(status, "Status");
     }
 
     @Override

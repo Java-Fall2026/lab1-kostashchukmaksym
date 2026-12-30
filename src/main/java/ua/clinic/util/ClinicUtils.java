@@ -1,6 +1,7 @@
 package ua.clinic.util;
 
 import ua.clinic.model.Appointment;
+import ua.clinic.model.AppointmentStatus;
 import ua.clinic.model.Patient;
 
 import java.time.Duration;
@@ -23,15 +24,6 @@ public class ClinicUtils {
 
     public static String text(String value, String fieldName) {
         return FormatHelper.capitalize(ValidationHelper.requireNotBlank(value, fieldName));
-    }
-
-    public static String specialization(String value) {
-        return ValidationHelper.requireAllowed(
-                code(value, "Specialization"), ValidationHelper.SPECIALIZATIONS, "Specialization");
-    }
-
-    public static String status(String value) {
-        return ValidationHelper.requireAllowed(code(value, "Status"), ValidationHelper.STATUSES, "Status");
     }
 
     public static LocalDate birthDate(LocalDate value) {
@@ -57,6 +49,24 @@ public class ClinicUtils {
 
     public static int patientAge(Patient patient) {
         requireNotNull(patient, "Patient");
-        return Period.between(patient.getBirthDate(), LocalDate.now()).getYears();
+        return Period.between(patient.birthDate(), LocalDate.now()).getYears();
+    }
+
+    public static AppointmentStatus nextStatus(AppointmentStatus status) {
+        requireNotNull(status, "Status");
+        return switch (status) {
+            case SCHEDULED -> AppointmentStatus.IN_PROGRESS;
+            case IN_PROGRESS, COMPLETED -> AppointmentStatus.COMPLETED;
+            case CANCELLED -> AppointmentStatus.CANCELLED;
+        };
+    }
+
+    public static double discountRate(Patient patient) {
+        Integer age = patientAge(patient);
+        return switch (age) {
+            case Integer years when years < 18 -> 0.2;
+            case Integer years when years >= 60 -> 0.15;
+            default -> 0.0;
+        };
     }
 }
